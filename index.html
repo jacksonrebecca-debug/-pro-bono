@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bone Club</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #000;
+    color: #fff;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    overflow: hidden;
+  }
+  .stamp {
+    font-family: "Haettenschweiler", "Arial Narrow Bold", "Impact", sans-serif;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  #app {
+    position: relative; min-height: 100vh; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; overflow: hidden;
+  }
+  /* bones */
+  #bones { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .bone { position: absolute; color: #fff; }
+  @keyframes bcFloat {
+    0%   { transform: translateY(0) rotate(var(--r)); }
+    50%  { transform: translateY(-22px) rotate(calc(var(--r) + 8deg)); }
+    100% { transform: translateY(0) rotate(var(--r)); }
+  }
+  .bone.float { animation: bcFloat ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .bone.float { animation: none; } }
+
+  @keyframes bcPop { 0% { transform: scale(.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .pop { animation: bcPop .25s ease-out; }
+
+  .wrap { position: relative; z-index: 10; width: 100%; text-align: center; }
+  .max-md { max-width: 28rem; margin: 0 auto; }
+  .max-lg { max-width: 32rem; margin: 0 auto; }
+
+  .divider { height: 1px; background: #333; margin: 24px auto; }
+
+  h1.title { font-size: clamp(3.5rem, 16vw, 8rem); line-height: .9; color: #fff; }
+  .fine { font-size: .75rem; color: #777; }
+
+  button { cursor: pointer; border: none; font: inherit; transition: transform .08s, background .15s, opacity .15s; }
+  button:active { transform: scale(.95); }
+
+  .btn-primary {
+    margin-top: 32px; border-radius: 8px; background: #fff;
+    color: #000; padding: 12px 40px; font-size: 1.25rem;
+  }
+  .btn-primary:hover { background: #ddd; }
+
+  /* intro: just the title, click anywhere to start */
+  #intro { cursor: pointer; }
+  #intro h1.title { transition: opacity .15s; }
+  #intro:hover h1.title { opacity: .75; }
+  #intro .come {
+    margin-top: 20px; font-size: .8rem; text-transform: uppercase;
+    letter-spacing: .45em; color: #888; padding-left: .45em;
+    animation: comePulse 2.4s ease-in-out infinite;
+  }
+  @keyframes comePulse { 0%,100% { opacity: .45; } 50% { opacity: .95; } }
+  @media (prefers-reduced-motion: reduce) { #intro .come { animation: none; opacity: .7; } }
+
+  .progress { margin-bottom: 32px; display: flex; gap: 12px; justify-content: center;
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .3em; color: #777; }
+  .dot { color: #444; }
+
+  .now { margin-bottom: 16px; font-size: .72rem; text-transform: uppercase; letter-spacing: .3em; color: #888; }
+  h2.name { font-size: clamp(2.5rem, 9vw, 3.75rem); font-weight: 700; line-height: 1.1; color: #fff; }
+
+  .choices { display: flex; gap: 16px; justify-content: center; margin-top: 48px; }
+  .choice { flex: 1; border-radius: 8px; padding: 20px 24px; font-size: clamp(1.5rem, 6vw, 1.875rem); }
+  .choice.no  { border: 1px solid #fff; background: transparent; color: #fff; }
+  .choice.no:hover  { background: rgba(255,255,255,.12); }
+  .choice.pro { border: 1px solid #fff; background: #fff; color: #000; }
+  .choice.pro:hover { background: #ddd; }
+
+  .tip { margin-top: 24px; font-size: .72rem; color: #555; }
+
+  /* flash */
+  #flash { position: absolute; inset: 0; z-index: 20; display: none;
+    align-items: center; justify-content: center; pointer-events: none; }
+  #flash.pro { background: rgba(255,255,255,.06); }
+  #flash.no  { background: rgba(255,255,255,.92); }
+  #flash span { font-size: clamp(3rem, 12vw, 6rem); transform: rotate(-8deg); }
+  #flash.pro span { color: #fff; }
+  #flash.no span  { color: #000; }
+
+  .list { max-width: 28rem; margin: 0 auto; max-height: 20rem; overflow-y: auto;
+    padding-right: 4px; text-align: left; list-style: none; }
+  .list li { display: flex; align-items: center; gap: 12px; border-radius: 8px;
+    border: 1px solid #444; background: transparent; padding: 8px 16px; margin-bottom: 8px; color: #fff; }
+  .list .check { color: #fff; }
+  .list .name { font-size: 1.125rem; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bones"></div>
+  <div id="flash"><span></span></div>
+
+  <!-- INTRO: just the title -->
+  <section id="intro" class="wrap max-md pop" role="button" tabindex="0" aria-label="Start Bone Club">
+    <h1 class="stamp title">Bone<br>Club</h1>
+    <p class="come">come inside</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" class="wrap max-lg hidden">
+    <div class="progress">
+      <span>Bone Club</span><span class="dot">&middot;</span><span id="counter">1 / 37</span>
+    </div>
+    <div id="card" class="pop" style="margin-bottom:48px;">
+      <div class="now">Now presenting</div>
+      <h2 class="name" id="nameEl">&mdash;</h2>
+    </div>
+    <div class="choices">
+      <button class="stamp choice no"  id="noBtn">No Bueno</button>
+      <button class="stamp choice pro" id="proBtn">Pro Bono</button>
+    </div>
+    <p class="tip">tip: &larr; no bueno &nbsp; &middot; &nbsp; pro bono &rarr;</p>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="wrap max-md pop hidden">
+    <h2 class="stamp" style="font-size:clamp(2.5rem,9vw,3.75rem);color:#fff;">The Pro Bono List</h2>
+    <p class="fine" id="tally" style="margin-top:8px;">0 of 37 made the cut.</p>
+    <div class="divider" style="width:128px;"></div>
+    <div id="resultBody"></div>
+    <button class="stamp btn-primary" id="againBtn">Go Again</button>
+  </section>
+</div>
+
+<script>
+  var ROSTER = [
+    "Mel Gibson","Mark Harmon","Harry Hamlin","John F. Kennedy Jr.",
+    "Sean Connery","Tom Cruise","Patrick Swayze","Nick Nolte","Keanu Reeves",
+    "Brad Pitt","Denzel Washington","George Clooney","Harrison Ford",
+    "Richard Gere","Pierce Brosnan","Ben Affleck","Johnny Depp",
+    "Jude Law","Matthew McConaughey","Matt Damon","Hugh Jackman",
+    "Ryan Reynolds","Bradley Cooper","Channing Tatum","Adam Levine",
+    "Chris Hemsworth","David Beckham","Dwayne Johnson","Blake Shelton",
+    "Idris Elba","John Legend","Michael B. Jordan","Paul Rudd",
+    "Chris Evans","Patrick Dempsey","John Krasinski","Jonathan Bailey"
+  ];
+
+  var BONE_PATH = "M18 20c0-6-4-10-9-10S0 14 0 19s3 8 8 8c1 4 4 6 8 6 5 0 8-4 8-9v-1h52v1c0 5 3 9 8 9 4 0 7-2 8-6 5 0 8-3 8-8s-4-9-9-9-9 4-9 10c0 1 0 2 .3 3H17.7c.3-1 .3-2 .3-3z";
+
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  (function () {
+    var field = document.getElementById("bones");
+    for (var i = 0; i < 14; i++) {
+      var size = 40 + Math.random() * 90;
+      var rot = Math.random() * 360;
+      var el = document.createElement("div");
+      el.className = "bone float";
+      el.style.top = (Math.random() * 100) + "%";
+      el.style.left = (Math.random() * 100) + "%";
+      el.style.opacity = (0.05 + Math.random() * 0.07).toFixed(3);
+      el.style.setProperty("--r", rot + "deg");
+      el.style.animationDuration = (9 + Math.random() * 12).toFixed(1) + "s";
+      el.style.animationDelay = (Math.random() * 8).toFixed(1) + "s";
+      el.innerHTML =
+        '<svg viewBox="0 0 100 40" width="' + size + '" style="display:block;height:auto;">' +
+        '<path d="' + BONE_PATH + '" fill="currentColor"></path></svg>';
+      field.appendChild(el);
+    }
+  })();
+
+  var intro = document.getElementById("intro");
+  var play = document.getElementById("play");
+  var results = document.getElementById("results");
+  var flash = document.getElementById("flash");
+  var nameEl = document.getElementById("nameEl");
+  var counter = document.getElementById("counter");
+  var card = document.getElementById("card");
+
+  var deck = [], idx = 0, yes = [], busy = false;
+
+  function show(section) {
+    intro.classList.add("hidden");
+    play.classList.add("hidden");
+    results.classList.add("hidden");
+    section.classList.remove("hidden");
+  }
+
+  function start() {
+    deck = shuffle(ROSTER);
+    idx = 0; yes = []; busy = false;
+    renderCard();
+    show(play);
+  }
+
+  function renderCard() {
+    nameEl.textContent = deck[idx];
+    counter.textContent = (idx + 1) + " / " + deck.length;
+    card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
+  }
+
+  function choose(verdict) {
+    if (busy) return;
+    busy = true;
+    if (verdict === "pro") yes.push(deck[idx]);
+    flash.className = verdict;
+    flash.style.display = "flex";
+    flash.querySelector("span").textContent = verdict === "pro" ? "Pro Bono" : "No Bueno";
+    setTimeout(function () {
+      flash.style.display = "none";
+      flash.className = "";
+      busy = false;
+      if (idx + 1 >= deck.length) { renderResults(); show(results); }
+      else { idx++; renderCard(); }
+    }, 220);
+  }
+
+  function renderResults() {
+    document.getElementById("tally").textContent =
+      yes.length + " of " + deck.length + " made the cut.";
+    var body = document.getElementById("resultBody");
+    if (yes.length === 0) {
+      body.innerHTML = '<p class="fine">A clean sweep of no bueno. Brutal. Respect.</p>';
+    } else {
+      var html = '<ul class="list">';
+      for (var i = 0; i < yes.length; i++) {
+        html += '<li><span class="check">&#10003;</span><span class="name"></span></li>';
+      }
+      html += '</ul>';
+      body.innerHTML = html;
+      var names = body.querySelectorAll(".name");
+      for (var j = 0; j < yes.length; j++) names[j].textContent = yes[j];
+    }
+  }
+
+  intro.addEventListener("click", start);
+  intro.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); start(); }
+  });
+  document.getElementById("againBtn").addEventListener("click", start);
+  document.getElementById("proBtn").addEventListener("click", function () { choose("pro"); });
+  document.getElementById("noBtn").addEventListener("click", function () { choose("no"); });
+  window.addEventListener("keydown", function (e) {
+    if (play.classList.contains("hidden")) return;
+    if (e.key === "ArrowRight") choose("pro");
+    if (e.key === "ArrowLeft") choose("no");
+  });
+</script>
+</body>
+</html>
